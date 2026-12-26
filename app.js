@@ -110,8 +110,9 @@ async function loadModels(preferWebGPU = false) {
   providers.push("wasm");
 
   try {
-    const metaResp = await fetch("./model/meta.json");
+    const metaResp = await fetch("./model/meta.json?v=6", { cache: "no-store" });
     meta = await metaResp.json();
+    const ver = encodeURIComponent(meta.version || "6") + "_" + (meta.checkpoint_step || 0);
     synthEngine = new PinkTromboneV6JS(meta.tract_cfg, meta.learned_physics);
 
     // Precompute resting 24-segment geometry
@@ -127,8 +128,8 @@ async function loadModels(preferWebGPU = false) {
       try {
         const opts = { executionProviders: [ep], graphOptimizationLevel: "all" };
         const [e, d] = await Promise.all([
-          ort.InferenceSession.create("./model/encoder.onnx", opts),
-          ort.InferenceSession.create("./model/decoder.onnx", opts),
+          ort.InferenceSession.create(`./model/encoder.onnx?v=${ver}`, opts),
+          ort.InferenceSession.create(`./model/decoder.onnx?v=${ver}`, opts),
         ]);
         encSession = e;
         decSession = d;
